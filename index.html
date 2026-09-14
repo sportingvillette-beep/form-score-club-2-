@@ -324,7 +324,13 @@
     // choix de l'onglet reste basé sur le samedi (99% des matchs sont le week-end).
     function weekendRangeFromSaturday(sat){const start=new Date(sat); start.setDate(start.getDate()-5); start.setHours(0,0,0,0); const end=new Date(sat); end.setDate(end.getDate()+1); end.setHours(23,59,59,999); return [start,end];}
     // Week-end "de la semaine en cours" = prochain samedi 00:00 au dimanche 23:59 (aujourd'hui inclus si on est déjà sam/dim).
-    function nextWeekendRange(now){const day=now.getDay(); const daysToSat=(6-day+7)%7; const start=new Date(now); start.setHours(0,0,0,0); start.setDate(start.getDate()+daysToSat); const end=new Date(start); end.setDate(end.getDate()+1); end.setHours(23,59,59,999); return [start,end];}
+    // Réutilise saturdayOf() plutôt que de recalculer les jours à venir : l'ancienne formule
+    // ((6-day+7)%7) traitait le dimanche comme "6 jours avant le PROCHAIN samedi" au lieu du
+    // samedi de la veille, donc proposait par erreur le week-end suivant tous les dimanches
+    // (repéré par Julien, 2026-09-14). Ne PAS réutiliser weekendRangeFromSaturday() ici : cette
+    // fonction, dans ce fichier, élargit la fenêtre au lundi précédent (affichage des onglets),
+    // alors qu'ici on a besoin du samedi exact pour matcher le bon onglet par date.
+    function nextWeekendRange(now){const start=saturdayOf(now); const end=new Date(start); end.setDate(end.getDate()+1); end.setHours(23,59,59,999); return [start,end];}
     function csvToRows(csv){const rows=[];let cur=[],i=0,f='',q=false;while(i<csv.length){const c=csv[i++]; if(c==='"'){if(q && csv[i]==='"'){f+='"';i++;} else q=!q;} else if(c===',' && !q){cur.push(f);f='';} else if((c==='\n'||c==='\r') && !q){ if(f!==''||cur.length){cur.push(f);rows.push(cur);cur=[];f='';} } else f+=c;} if(f!==''||cur.length){cur.push(f);rows.push(cur);} return rows.filter(r=>r.length&&r.join('').trim()!=='');}
     function slugify(s){return String(s||'').trim().replace(/\s+/g,'-').replace(/[^\w\-]+/g,'').toUpperCase();}
     function extFrom(t,f){if(!t)return f||'jpg'; if(t==='image/jpeg')return'jpg'; if(t==='image/png')return'png'; if(t==='image/webp')return'webp'; if(t==='image/heic'||t==='image/heif')return'heic'; return f||'jpg';}
