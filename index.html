@@ -458,15 +458,22 @@
     }
 
     // Peuple la barre de tabs avec tous les week-ends ayant au moins un match, sélectionne par
-    // défaut le week-end en cours/à venir (si un match existe pile ce week-end-là).
+    // défaut le week-end en cours/à venir (si un match existe pile ce week-end-là) — SAUF si un
+    // week-end est déjà sélectionné et reste disponible dans la nouvelle liste, auquel cas on le
+    // garde : cette fonction est aussi appelée au changement de filtre "section" (club/entente),
+    // qui ne doit pas faire perdre la sélection en cours (signalé par Julien, 2026-09-14).
     function populateWeekendTabs(items){
       const saturdays=new Map();
       items.forEach(m=>{ if(!m._date) return; const sat=saturdayOf(m._date); saturdays.set(sat.toISOString(), sat); });
       const list=Array.from(saturdays.values()).sort((a,b)=>a-b);
       if(!list.length){ weekendTabs.innerHTML=''; matchesMsg.textContent='Aucun match trouvé.'; return; }
-      const [nextStart]=nextWeekendRange(new Date());
-      const defaultSat = list.find(sat=>sat.toDateString()===nextStart.toDateString()) || list[0];
-      selectedSaturday = defaultSat;
+      const preserved = selectedSaturday && list.find(sat=>sat.toDateString()===selectedSaturday.toDateString());
+      if(preserved){
+        selectedSaturday = preserved;
+      } else {
+        const [nextStart]=nextWeekendRange(new Date());
+        selectedSaturday = list.find(sat=>sat.toDateString()===nextStart.toDateString()) || list[0];
+      }
       weekendTabs.innerHTML=list.map(sat=>{
         const active = sat.toDateString()===selectedSaturday.toDateString() ? ' active' : '';
         return `<button type="button" class="weekend-tab${active}" role="tab" data-sat="${sat.toISOString()}">${fmtWeekendTabLabel(sat)}</button>`;
